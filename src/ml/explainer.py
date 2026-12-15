@@ -10,12 +10,16 @@ import pandas as pd
 import shap
 from sklearn.pipeline import Pipeline
 
+from src.ml.preprocessing import validate_required_columns
+
 
 def extract_model_and_transformed_data(
     pipeline: Pipeline,
     X: pd.DataFrame,
 ) -> tuple[object, np.ndarray, list[str]]:
     """Extract inner tree estimator, transformed feature matrix, and clean feature names."""
+    validate_required_columns(X, require_target=False)
+
     preprocessor = pipeline.named_steps["preprocessor"]
     model = pipeline.named_steps["model"]
 

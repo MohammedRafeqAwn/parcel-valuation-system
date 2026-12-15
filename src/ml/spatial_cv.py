@@ -3,26 +3,38 @@ import pandas as pd
 from sklearn.model_selection import GroupKFold
 
 
-def assign_spatial_blocks(X: pd.DataFrame, n_bins: int = 4) -> np.ndarray:
-    """Divide the study area into an n_bins x n_bins grid and return a block ID per parcel."""
-    if n_bins < 1:
-        raise ValueError("n_bins must be at least 1.")
-
-    if "x" in X.columns and "y" in X.columns:
-        x_col, y_col = "x", "y"
-    elif "longitude" in X.columns and "latitude" in X.columns:
-        x_col, y_col = "longitude", "latitude"
-    else:
-        raise ValueError(
-            "Dataset must contain either ('x', 'y') or ('longitude', 'latitude')."
-        )
+def _extract_valid_coordinates(
+    X: pd.DataFrame,
+    x_col: str,
+    y_col: str,
+) -> tuple[pd.Series, pd.Series] | None:
+    """Return numeric (x, y) series if both columns exist and are not completely empty."""
+    if x_col not in X.columns or y_col not in X.columns:
+        return None
 
     x_vals = pd.to_numeric(X[x_col], errors="coerce")
     y_vals = pd.to_numeric(X[y_col], errors="coerce")
 
     if x_vals.isna().all() or y_vals.isna().all():
-        raise ValueError("Coordinate columns cannot be completely empty.")
+        return None
 
+    return x_vals, y_vals
+
+
+def assign_spatial_blocks(X: pd.DataFrame, n_bins: int = 4) -> np.ndarray:
+    """Divide the study area into an n_bins x n_bins grid and return a block ID per parcel."""
+    if n_bins < 1:
+        raise ValueError("n_bins must be at least 1.")
+
+    coords = _extract_valid_coordinates(X, "x", "y") or _extract_valid_coordinates(
+        X, "longitude", "latitude"
+    )
+    if coords is None:
+        raise ValueError(
+            "Dataset must contain valid ('x', 'y') or ('longitude', 'latitude') coordinates."
+        )
+
+    x_vals, y_vals = coords
     x_vals = x_vals.fillna(x_vals.median())
     y_vals = y_vals.fillna(y_vals.median())
 
@@ -47,6 +59,11 @@ def get_spatial_cv_splits(
     n_bins: int = 4,
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     """Generate (train_indices, test_indices) splits grouped by spatial grid blocks."""
+    if n_splits < 2:
+        raise ValueError("n_splits must be at least 2.")
+    if len(X) != len(y):
+        raise ValueError("X and y must have the same number of rows.")
+
     groups = assign_spatial_blocks(X, n_bins=n_bins)
     unique_blocks = len(np.unique(groups))
 
