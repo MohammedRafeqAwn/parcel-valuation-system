@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
-from src.ml.preprocessing import ALL_FEATURE_COLUMNS
+from src.ml.preprocessing import ALL_FEATURE_COLUMNS, validate_required_columns
 
 DEFAULT_PARCEL_ASSUMPTIONS: dict[str, Any] = {
     "area_m2": 500.0,
@@ -56,6 +56,8 @@ def predict_on_grid(
     for col, default_val in DEFAULT_PARCEL_ASSUMPTIONS.items():
         if col not in work_df.columns:
             work_df[col] = default_val
+
+    validate_required_columns(work_df, require_target=False)
 
     X_grid = work_df[ALL_FEATURE_COLUMNS].copy()
     preds = np.maximum(pipeline.predict(X_grid), 0.0)

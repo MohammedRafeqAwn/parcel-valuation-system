@@ -33,6 +33,8 @@ def compute_shap_values(
     """Compute SHAP values and return a ranked feature importance DataFrame."""
     explainer = shap.TreeExplainer(model)
     shap_values = np.asarray(explainer.shap_values(X_transformed))
+    if shap_values.ndim == 3:
+        shap_values = shap_values[:, :, 0]
 
     mean_abs_shap = np.abs(shap_values).mean(axis=0)
     importance_df = (
