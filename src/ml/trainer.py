@@ -9,7 +9,7 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error, r2_score
-from sklearn.model_selection import RandomizedSearchCV, cross_val_predict
+from sklearn.model_selection import RandomizedSearchCV
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
@@ -60,50 +60,61 @@ def evaluate_predictions(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, flo
     return {"r2": round(r2, 4), "rmse": round(rmse, 2)}
 
 
+def _build_search(
+    estimator: Any,
+    param_grid: dict[str, list[Any]],
+    cv_splits: list[tuple[np.ndarray, np.ndarray]],
+    n_iter: int,
+) -> RandomizedSearchCV:
+    """Create a RandomizedSearchCV pipeline for a single candidate model."""
+    pipeline = Pipeline(
+        steps=[
+            ("preprocessor", build_preprocessor()),
+            ("model", estimator),
+        ]
+    )
+    return RandomizedSearchCV(
+        estimator=pipeline,
+        param_distributions=param_grid,
+        n_iter=n_iter,
+        cv=cv_splits,
+        scoring="r2",
+        random_state=42,
+        n_jobs=-1,
+        refit=True,
+    )
+
+
 def train_and_compare_models(
     X: pd.DataFrame,
     y: pd.Series,
     cv_splits: list[tuple[np.ndarray, np.ndarray]],
     n_iter: int = 8,
 ) -> tuple[str, Pipeline, pd.DataFrame]:
-    """Tune and evaluate all candidate models using spatial CV and return the winner."""
+    """Evaluate models via Nested Spatial CV and fit the winning model on the full dataset."""
     configs = get_model_configs()
     results: list[dict[str, Any]] = []
-    trained_pipelines: dict[str, Pipeline] = {}
 
     for model_name, (estimator, param_grid) in configs.items():
-        pipeline = Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor()),
-                ("model", estimator),
-            ]
-        )
+        oof_predictions = np.zeros(len(y), dtype=float)
 
-        search = RandomizedSearchCV(
-            estimator=pipeline,
-            param_distributions=param_grid,
-            n_iter=n_iter,
-            cv=cv_splits,
-            scoring="r2",
-            random_state=42,
-            n_jobs=-1,
-            refit=True,
-        )
-        search.fit(X, y)
+        for train_idx, test_idx in cv_splits:
+            X_train, y_train = X.iloc[train_idx], y.iloc[train_idx]
+            X_test = X.iloc[test_idx]
 
-        best_pipeline: Pipeline = search.best_estimator_
-        oof_predictions = cross_val_predict(
-            best_pipeline, X, y, cv=cv_splits, n_jobs=-1
-        )
+            inner_splits = get_spatial_cv_splits(X_train, y_train, n_splits=3, n_bins=3)
+            inner_search = _build_search(
+                estimator, param_grid, inner_splits, n_iter=n_iter
+            )
+            inner_search.fit(X_train, y_train)
+            oof_predictions[test_idx] = inner_search.predict(X_test)
+
         metrics = evaluate_predictions(y, oof_predictions)
-
-        trained_pipelines[model_name] = best_pipeline
         results.append(
             {
                 "Model": model_name,
                 "R2": metrics["r2"],
                 "RMSE_TL_m2": metrics["rmse"],
-                "Best_Params": json.dumps(search.best_params_),
             }
         )
 
@@ -113,8 +124,16 @@ def train_and_compare_models(
         .reset_index(drop=True)
     )
     winner_name = str(comparison_df.loc[0, "Model"])
-    winner_pipeline = trained_pipelines[winner_name]
-    return winner_name, winner_pipeline, comparison_df
+
+    winner_estimator, winner_grid = configs[winner_name]
+    final_search = _build_search(
+        winner_estimator, winner_grid, cv_splits, n_iter=n_iter
+    )
+    final_search.fit(X, y)
+
+    comparison_df["Best_Params"] = ""
+    comparison_df.loc[0, "Best_Params"] = json.dumps(final_search.best_params_)
+    return winner_name, final_search.best_estimator_, comparison_df
 
 
 def save_training_artifacts(
