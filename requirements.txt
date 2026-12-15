@@ -1,0 +1,15 @@
+pandas
+numpy
+scikit-learn
+xgboost
+lightgbm
+joblib
+shap
+matplotlib
+geopandas
+shapely
+pyproj
+rasterio
+scipy
+openpyxl
+ipykernel
