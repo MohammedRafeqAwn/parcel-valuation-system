@@ -1,0 +1,35 @@
+Feature,Mean_Abs_SHAP
+y,404.43
+dist_park_m,365.27
+elevation_m,245.44
+area_m2,237.89
+neighbourhood_Postane,188.15
+ndvi_100m,152.41
+builtup_share_500m,149.55
+dist_hospital_m,125.29
+dist_city_center_m,107.64
+mndwi_100m,90.19
+night_light_500m,86.55
+dist_public_transport_m,84.74
+builtup_change_500m,81.35
+latitude,68.25
+x,65.57
+dist_school_m,62.84
+longitude,62.58
+dist_main_road_m,54.68
+slope_deg,44.71
+floor_area_ratio,43.07
+land_cover_30,42.22
+max_height_m,37.16
+ndbi_100m,34.61
+dist_water_m,29.39
+zoning_status_Ticari,27.16
+zoning_status_Konut,25.64
+land_cover_50,9.6
+title_deed_status_Mustakil Tapu,6.72
+land_cover_10,6.66
+title_deed_status_Hisseli Tapu,5.9
+neighbourhood_Icmeler,5.06
+neighbourhood_Aydintepe,4.96
+seller_type_Emlak,3.24
+seller_type_Sahibinden,1.52
