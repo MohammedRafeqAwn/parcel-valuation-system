@@ -13,3 +13,6 @@ rasterio==1.5.2
 scipy==1.18.1
 openpyxl==3.1.5
 ipykernel==7.4.0
+streamlit>=1.40,<2
+folium>=0.17,<1
+streamlit-folium>=0.23,<1

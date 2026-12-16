@@ -1,0 +1,21 @@
+:root { --ink: #122e35; --teal: #087f79; --muted: #60777a; }
+.stApp { background: #f3f7f6; color: var(--ink); }
+[data-testid="stSidebar"] { background: #102e35; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"], [data-testid="stSidebar"] label, [data-testid="stSidebar"] p { color: #e5f2ef; }
+[data-testid="stSidebar"] [role="radiogroup"] { gap: .45rem; }
+[data-testid="stSidebar"] hr { border-color: #31535a; }
+.brand { font-size: 2rem; font-weight: 800; letter-spacing: -.08rem; color: #a9f0dc; padding-top: 1rem; }
+.brand-sub { font-size: .68rem; color: #91b6b5; letter-spacing: .13em; }
+.eyebrow { font-size: .72rem; letter-spacing: .15em; color: #087f79; font-weight: 750; padding: .5rem 0; }
+.block-container { max-width: 1440px; padding-top: 2.5rem; padding-bottom: 2rem; }
+h1 { font-size: clamp(1.7rem, 3vw, 2.8rem) !important; letter-spacing: -.045em; line-height: 1.1 !important; color: #122e35; }
+h2 { letter-spacing: -.035em; color: #173b40; }
+[data-testid="stMetric"] { background: white; border: 1px solid #dce8e5; padding: 1.25rem; border-radius: 14px; box-shadow: 0 4px 16px #173b4008; }
+[data-testid="stMetricValue"] { color: #087f79; font-weight: 700; }
+[data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; }
+.stButton button, .stDownloadButton button { border-radius: 9px; font-weight: 650; }
+.stButton button:hover, .stDownloadButton button:hover { border-color: #087f79; color: #087f79; }
+.hero { background: linear-gradient(110deg,#12383e,#126b66); border-radius: 18px; padding: 2rem; color: white; margin: 1rem 0 1.5rem; }
+.hero h2 { color: white; margin: 0; font-size: 2rem; }
+.hero p { color: #c9e6df; margin: .65rem 0 0; max-width: 650px; }
+.hero small { color: #9de3cb; letter-spacing: .16em; font-weight: 700; }
