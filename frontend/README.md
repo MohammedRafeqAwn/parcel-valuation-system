@@ -1,3 +1,41 @@
+## Frontend File Descriptions
+
+| File | Description |
+|---|---|
+| app.py | Application entry point and page navigation. |
+
+| config.py | Project title, team members, and supervisor information. |
+
+| frontend/service.py | Direct integration with backend functions. |
+
+| frontend/components.py | Reusable user interface components. |
+
+| frontend/logic.py | Data validation and presentation logic. |
+
+| frontend/maps.py | Interactive GIS map implementation. |
+
+| frontend/views/overview.py | Main dashboard and summary statistics. |
+
+| frontend/views/explore.py | Interactive land parcel exploration. |
+
+| frontend/views/fair.py | Fair price comparison interface. |
+
+| frontend/views/search.py | Land search and filtering. |
+
+| frontend/views/scenarios.py | Planning scenario simulation. |
+
+| frontend/views/index.py | Land price index visualization. |
+
+| frontend/views/management.py | Data upload and test retraining interface. |
+
+| frontend/views/about.py | Project information and GIS layer status. |
+
+| assets/theme.css | Application visual styling. |
+
+| .streamlit/config.toml | Streamlit application settings. |
+
+| requirements.txt | Shared project dependencies. |
+
 # LandScope — Streamlit Frontend
 
 Qutaiba Almokaddam (2210213597) · CME434, Karabük University.
