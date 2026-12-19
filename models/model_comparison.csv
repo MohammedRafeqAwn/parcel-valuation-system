@@ -1,4 +1,4 @@
 Model,R2,RMSE_TL_m2,Best_Params
-Random Forest,-0.0531,3348.15,"{""model__n_estimators"": 200, ""model__min_samples_split"": 5, ""model__max_depth"": 16}"
-LightGBM,-0.115,3445.14,
-XGBoost,-0.2324,3622.02,
+Random Forest,0.5519,16040.36,"{""model__n_estimators"": 200, ""model__min_samples_split"": 5, ""model__max_depth"": 8}"
+XGBoost,0.5148,16691.02,
+LightGBM,0.4972,16990.5,

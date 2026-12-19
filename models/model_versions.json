@@ -2,11 +2,11 @@
   {
     "model_name": "Random Forest",
     "version": "v1.0",
-    "trained_at": "2026-12-16 06:40:19 UTC",
-    "r2": -0.0531,
-    "rmse_tl_m2": 3348.15,
-    "study_area_median_tl_m2": 8903.57,
-    "n_samples": 60,
+    "trained_at": "2026-12-19 07:26:56 UTC",
+    "r2": 0.5519,
+    "rmse_tl_m2": 16040.36,
+    "study_area_median_tl_m2": 21810.81,
+    "n_samples": 302,
     "feature_columns": [
       "area_m2",
       "floor_area_ratio",
