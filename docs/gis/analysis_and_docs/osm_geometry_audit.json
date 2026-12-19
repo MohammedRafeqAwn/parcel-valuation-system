@@ -1,0 +1,12 @@
+{
+  "rejected": [],
+  "repaired_count": 0,
+  "counts": {
+    "main_roads": 10963,
+    "public_transport": 6791,
+    "schools": 1259,
+    "hospitals": 140,
+    "parks": 1683,
+    "water": 278
+  }
+}

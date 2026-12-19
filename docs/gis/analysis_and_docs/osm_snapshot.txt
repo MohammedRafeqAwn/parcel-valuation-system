@@ -1,0 +1,18 @@
+File:
+  Name: /tmp/cme434_turkey.osm.pbf
+  Format: PBF
+  Compression: none
+  Size: 657243375
+Header:
+  Bounding boxes:
+    (25.523985,35.717,44.859923,43.074814)
+  With history: no
+  Options:
+    generator=osmium/1.16.0
+    osmosis_replication_base_url=https://download.geofabrik.de/europe/turkey/updates
+    osmosis_replication_sequence_number=5004
+    osmosis_replication_timestamp=2026-12-17T21:20:51Z
+    pbf_dense_nodes=true
+    pbf_optional_feature_0=Sort.Type_then_ID
+    sorting=Type_then_ID
+    timestamp=2026-12-17T21:20:51Z

@@ -1,0 +1,15 @@
+{
+  "osm_way_id": 219401390,
+  "address": "Evliya Çelebi, Hatboyu Cd. No:17, 34945 Tuzla/İstanbul",
+  "official_address_source": "https://www.tuzla.bel.tr/iletisim/hizmet-binalari",
+  "osm_source": "https://www.openstreetmap.org/way/219401390",
+  "snapshot": "2026-12-17T21:20:51Z",
+  "definition": "centroid of main municipal town hall footprint in EPSG:32635; operational administrative centre proxy, not official geometric city centre",
+  "latitude": 40.84357491389989,
+  "longitude": 29.300780047293763,
+  "x": 693963.508976678,
+  "y": 4523940.303250024,
+  "inside_district": true,
+  "inside_townhall_footprint": true,
+  "old_label_distance_m": 3051.30533529266
+}
