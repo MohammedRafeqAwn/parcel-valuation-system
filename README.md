@@ -1,4 +1,10 @@
+
 # LandScope
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25420913.svg)](https://doi.org/10.5281/zenodo.25420913)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Live%20Application-FF4B4B)](https://landscope-cme434.streamlit.app)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-blue)](https://github.com/MohammedRafeqAwn/parcel-valuation-system/releases/tag/v1.0.0)
+[![License](https://img.shields.io/badge/Code%20License-MIT-green)](LICENSE)
 
 ## A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
@@ -14,177 +20,470 @@
 | Mohammed Zaki | 2310213507 |
 | Qutaiba Almokaddam | 2210213597 |
 
-| Project resource | Status / Link |
+### Project Resources
+
+| Project Resource | Link |
 | --- | --- |
-| Source code | [GitHub repository](https://github.com/MohammedRafeqAwn/parcel-valuation-system) |
-| Hosted web application | Pending deployment |
-| Zenodo archive and DOI | Pending final release |
+| Source Code | [GitHub Repository](https://github.com/MohammedRafeqAwn/parcel-valuation-system) |
+| Hosted Application | [Live Streamlit Application](https://landscope-cme434.streamlit.app) |
+| Final Release | [GitHub Release v1.0.0](https://github.com/MohammedRafeqAwn/parcel-valuation-system/releases/tag/v1.0.0) |
+| Zenodo Record | [Archived Software](https://zenodo.org/records/25420913) |
+| Version DOI | [10.5281/zenodo.25420913](https://doi.org/10.5281/zenodo.25420913) |
+| Concept DOI | [10.5281/zenodo.25420912](https://doi.org/10.5281/zenodo.25420912) |
+| Code License | [MIT License](LICENSE) |
+| GIS Data Licenses | [Licenses and Attribution](docs/gis/LICENSES_AND_ATTRIBUTION.md) |
 
 ## 1. Project Overview
 
 LandScope is a web-based Geographic Information System (GIS) and machine learning decision-support application for land parcel valuation in Türkiye. It combines land parcel characteristics, spatial accessibility and environmental features to estimate land prices in Turkish lira per square metre (TL/m²).
 
-The system is designed for land buyers, appraisers, municipalities and urban planners. Users can explore estimated land values on a map, compare asking prices with model predictions, search for suitable parcels and examine possible changes in land value under different planning scenarios. The system also supports the analysis of valuation patterns relevant to planning, taxation and expropriation decisions.
+The system is designed for land buyers, appraisers, municipalities and urban planners. Users can explore estimated land values on a map, compare asking prices with model predictions, search for suitable parcels and examine possible changes in land value under different planning scenarios.
 
-> **Advisory notice:** Model predictions are provided for decision-support purposes only. They do not constitute an official real estate appraisal by a licensed valuation expert.
+The system also supports the analysis of valuation patterns relevant to urban planning, taxation and expropriation decisions.
+
+> **Advisory Notice:** Model predictions are provided for decision-support purposes only. They do not constitute an official real estate appraisal by a licensed valuation expert.
 >
-> **Current model:** v1.0 is trained on the Tuzla study-area data; the predictions are estimates based on asking prices, not verified transaction prices.
+> **Current Model:** Random Forest v1.0 is trained on real land listing data from Tuzla, İstanbul. Predictions are based on asking prices, not verified transaction prices.
 
 ## 2. Application Features
 
 | Page | Function |
 | --- | --- |
 | Overview | Displays summary statistics, project information and valuation indicators. |
-| Explore | Provides interactive GIS maps, parcel exploration, predicted values and filters. |
-| Fair Price | Compares the asking price with the estimated value and classifies it as underpriced, fair or overpriced. |
-| Search | Filters parcels by budget, area and zoning status. |
-| Scenarios | Examines potential changes in predicted value when planning inputs such as floor area ratio or proximity to a park or transport station change. |
-| Price Index | Displays relative land values using the study-area median as the index reference (100). |
-| Data Management | Supports data upload, validation and session retraining, with model version and performance information. |
-| About | Presents project details and local GIS layer availability. |
+| Interactive Map | Provides interactive GIS maps, parcel exploration, predicted values and spatial information. |
+| Fair Price | Compares the asking price with the estimated value and classifies it as Underpriced, Fair or Overpriced. |
+| Land Search | Filters available prediction locations or authorized listing data by budget, area, zoning status and value class. |
+| Scenarios | Examines changes in predicted land value when planning inputs such as Emsal or proximity to a park or transport station change. |
+| Price Index | Displays relative land values using the median grid prediction as the reference index of 100. |
+| Data Management | Supports data upload, validation, session retraining, model version information and performance comparison. |
+| About | Presents project details, methodology, privacy limitations and local GIS layer availability. |
 
-The application provides downloadable public grid valuation results. The project title, team members, supervisor and advisory notice are shared across the interface.
+The application provides downloadable public grid valuation results. Manual location input and spatial prediction are available without access to the private regression dataset.
+
+The public application is accessible through:
+
+https://landscope-cme434.streamlit.app
+
+No local Python installation is required to use the hosted application.
 
 ## 3. GIS and Data Preparation
 
-The study area is Tuzla, İstanbul, Türkiye. The GIS preparation follows the course methodology:
+The study area is Tuzla, İstanbul, Türkiye.
 
-1. Select a province or district with sufficient land listings.
-2. Collect at least 300 publicly visible land-for-sale listings manually during a documented period.
-3. Record parcel coordinates, area, asking price, zoning information and other relevant parcel attributes.
+The original dataset was collected manually from publicly visible land-for-sale advertisements. Parcel attributes were combined with remote sensing and spatial accessibility features.
+
+### Dataset Summary
+
+| Property | Value |
+| --- | --- |
+| Study Area | Tuzla, İstanbul, Türkiye |
+| Collected Records | 311 |
+| Training Observations | 302 |
+| Distinct Training Locations | 268 |
+| Model Feature Schema | 27 Predictors |
+| Required Local GIS Layers | 17 |
+| Prediction Grid Resolution | 30 m |
+| Prediction Grid Cells | 139,153 |
+| Geographic Coordinate System | EPSG:4326 |
+| Projected Coordinate System | EPSG:32635 |
+
+### GIS Methodology
+
+The GIS preparation follows the course methodology:
+
+1. Select a study area with sufficient land listings.
+2. Collect land-for-sale listings manually during a documented period.
+3. Record parcel coordinates, area, asking price, zoning information and relevant parcel attributes.
 4. Visualize a recent Sentinel-2 RGB image and document its acquisition date.
-5. Prepare at least 15 valuation features using parcel attributes, remote sensing and GIS accessibility.
-6. Join all features into a spatial regression dataset and record their sources, dates, units and resolutions.
-7. Examine spatial autocorrelation using Global Moran's I and Local Indicators of Spatial Association (LISA).
+5. Prepare valuation features using parcel attributes, remote sensing and GIS accessibility.
+6. Combine the features into a spatial regression dataset.
+7. Document data sources, dates, units, resolutions and processing methods.
+8. Examine spatial autocorrelation using Global Moran's I and Local Indicators of Spatial Association (LISA).
+9. Prepare a regular spatial prediction grid for land value mapping.
 
-Examples of relevant features include parcel area, zoning status, floor area ratio (Emsal), distance to roads, public transport, schools and parks, NDVI, elevation and slope.
+### Target Variable
 
-The regression target is calculated as:
+The regression target is the unit asking price of land:
 
-**Unit land price (TL/m²) = Total asking price (TL) / Parcel area (m²)**
+**Unit Land Price (TL/m²) = Total Asking Price (TL) / Parcel Area (m²)**
 
-Google Earth Engine may be used during GIS data preparation. Runtime feature extraction and valuation must use the locally stored raster and vector layers.
+### Remote Sensing Features
 
-### Expected Data Deliverables
+| Feature | Description |
+| --- | --- |
+| NDVI | Vegetation conditions within a 100 m buffer. |
+| NDBI | Built-up characteristics within a 100 m buffer. |
+| MNDWI | Water-related characteristics within a 100 m buffer. |
+| Night Lights | Nighttime light intensity within a 500 m buffer. |
+| Elevation | Terrain elevation in metres. |
+| Slope | Terrain slope in degrees. |
+| Land Cover | Dominant land-cover category. |
+| Built-up Share | Built-up fraction within a 500 m buffer. |
+| Built-up Change | Change in built-up characteristics within a 500 m buffer. |
+
+Google Earth Engine is used during GIS data preparation.
+
+The selected Sentinel-2 RGB image is dated December 14, 2026.
+
+Runtime feature extraction and valuation use locally stored raster and vector layers.
+
+### Spatial Accessibility Features
+
+| Feature | Description |
+| --- | --- |
+| Distance to City Centre | Distance to the selected city centre reference location. |
+| Distance to Main Roads | Distance to the nearest relevant main road. |
+| Distance to Public Transport | Distance to the nearest relevant public transport feature. |
+| Distance to Schools | Distance to the nearest school feature. |
+| Distance to Hospitals | Distance to the nearest hospital feature. |
+| Distance to Parks | Distance to the nearest park feature. |
+| Distance to Water | Distance to the nearest relevant water feature. |
+| Neighbourhoods | Administrative neighbourhood polygons. |
+
+Spatial distances are calculated using the projected coordinate system EPSG:32635.
+
+### Local GIS Layers
+
+The application uses the following 17 required local GIS layers.
+
+| No. | File | Type |
+| --- | --- | --- |
+| 1 | `ndvi_100m.tif` | Raster |
+| 2 | `ndbi_100m.tif` | Raster |
+| 3 | `mndwi_100m.tif` | Raster |
+| 4 | `night_light_500m.tif` | Raster |
+| 5 | `elevation_m.tif` | Raster |
+| 6 | `slope_deg.tif` | Raster |
+| 7 | `land_cover.tif` | Raster |
+| 8 | `builtup_share_500m.tif` | Raster |
+| 9 | `builtup_change_500m.tif` | Raster |
+| 10 | `city_center.gpkg` | Vector |
+| 11 | `main_roads.gpkg` | Vector |
+| 12 | `public_transport.gpkg` | Vector |
+| 13 | `schools.gpkg` | Vector |
+| 14 | `hospitals.gpkg` | Vector |
+| 15 | `parks.gpkg` | Vector |
+| 16 | `water.gpkg` | Vector |
+| 17 | `neighbourhoods.gpkg` | Vector |
+
+Additional supporting files include:
+
+- `study_area.gpkg`
+- `sentinel2_rgb_raw.tif`
+
+All required runtime GIS layers are stored in `data/local_layers/`.
+
+Additional GIS documentation is available in [docs/gis/](docs/gis/).
+
+### Data Deliverables
 
 | File | Purpose |
 | --- | --- |
-| value_points.csv | Parcel point records and attributes. |
-| value_points.gpkg / value_points.shp | Spatial parcel dataset with attributes. |
-| regression_dataset.csv | Feature table and target for model training. |
-| data_dictionary.md | Column descriptions, measurement units and data sources. |
+| `value_points.csv` | Parcel point records and attributes. |
+| `value_points.gpkg` | Spatial parcel dataset in GeoPackage format. |
+| `value_points.shp` | Spatial parcel dataset in Shapefile format. |
+| `regression_dataset.csv` | Private feature table and target variable for model training. |
+| `grid_features.csv` | Public spatial prediction grid features. |
+| `grid_predictions.gpkg` | Public grid predictions and price index information. |
+| `data_dictionary.md` | Column descriptions, measurement units and data sources. |
+| `sentinel2_rgb_dated.png` | Dated Sentinel-2 RGB image. |
+| `gee_metadata.csv` | Remote sensing extraction metadata. |
 
-The private regression table and raw listing records are intentionally excluded from GitHub. The public runtime uses `data/processed/grid_features.csv`, `data/local_layers/` and `models/predictions/grid_predictions.gpkg`. The remaining private GIS deliverables are held by the project team; request authorized access from the data owner.
+The private regression dataset and listing-level GIS deliverables are maintained separately by the project team and are not included in the public repository.
 
-### Data Privacy
+The public runtime uses:
 
-- Listing collection must be manual and comply with the source websites' terms of use.
-- Seller names and phone numbers must not be collected.
-- Raw listing copies, listing URLs and listing identifiers (İlan No) must not be published in the repository or Zenodo.
-- Listing references should remain in the private report appendix.
-- Only permitted, model-relevant variables are intended for the public processed datasets.
+- `data/processed/grid_features.csv`
+- `data/local_layers/`
+- `models/predictions/grid_predictions.gpkg`
+
+Access to additional private datasets requires authorization from the project team.
 
 ## 4. Machine Learning
 
-The backend supports the comparison of three regression algorithms:
+The backend supports the comparison of three regression algorithms.
 
-| Algorithm | Role |
+| Algorithm | Description |
 | --- | --- |
 | Random Forest | Ensemble regression based on multiple decision trees. |
 | XGBoost | Gradient-boosted tree regression. |
 | LightGBM | Efficient gradient-boosted tree regression. |
 
-The evaluation methodology includes hyperparameter tuning and spatial block cross-validation, with R² and RMSE (TL/m²) used to compare model performance. SHAP is used to explain the selected model and examine the influence of its input features.
+The evaluation methodology includes hyperparameter tuning and spatial block cross-validation.
 
-The selected model generates predictions for parcel locations and a regular spatial grid. The grid predictions support land value mapping and price index visualization.
+The models are evaluated using the coefficient of determination (R²) and Root Mean Square Error (RMSE).
 
-The current model is Random Forest (v1.0, trained 19 December 2026 at 07:26:56 UTC). The 311 collected records yielded 302 training observations at 268 distinct locations. Spatial validation R² = 0.5519; RMSE = 16,040.36 TL/m². The feature schema contains 27 predictors, with 154 missing Emsal and 218 missing Gabari values in the training data; missing values are handled by the model pipeline. See [backend documentation](src/README.md) for the training details.
+SHAP is used to explain the selected model and examine the influence of its input features.
 
-The public 30 m prediction grid covers 139,153 cells, with predicted prices from 6,047.23 to 82,258.11 TL/m² and median 20,689.11 TL/m² (median price index 100.00). Its parcel assumptions are 500 m², Residential, Shared, Real estate agency, with Emsal and Gabari missing. The individual point index uses the training median of 21,810.81 TL/m²; the grid reference is 5.14% lower relative to that median. The indices are not interchangeable. These values describe v1.0; session retraining recalculates them.
+### Selected Model
+
+| Metric | Result |
+| --- | --- |
+| Algorithm | Random Forest |
+| Model Version | v1.0 |
+| Training Date | December 19, 2026 |
+| Training Observations | 302 |
+| Distinct Training Locations | 268 |
+| Feature Schema | 27 Predictors |
+| Spatial Validation R² | 0.5519 |
+| Spatial Validation RMSE | 16,040.36 TL/m² |
+
+The feature schema contains 27 predictors, with 154 missing Emsal values and 218 missing Gabari values in the training dataset.
+
+Missing values are handled by the model pipeline. Unknown original values are not invented.
+
+The reported model performance reflects spatial validation. It does not guarantee the accuracy of an individual parcel estimate.
+
+See [Backend and Machine Learning Documentation](src/README.md) for additional information.
+
+### Prediction Grid
+
+The trained model generates predictions for individual parcel locations and a regular spatial grid.
+
+| Grid Statistic | Value |
+| --- | --- |
+| Grid Resolution | 30 m |
+| Number of Prediction Cells | 139,153 |
+| Minimum Predicted Unit Price | 6,047.23 TL/m² |
+| Maximum Predicted Unit Price | 82,258.11 TL/m² |
+| Median Predicted Unit Price | 20,689.11 TL/m² |
+| Median Grid Price Index | 100.00 |
+
+### Reference Parcel Assumptions
+
+| Attribute | Reference Value |
+| --- | --- |
+| Parcel Area | 500 m² |
+| Zoning Status | Residential |
+| Title Deed Status | Shared |
+| Seller Type | Real estate agency |
+| Emsal | Missing |
+| Gabari | Missing |
+
+Grid cells represent hypothetical reference-parcel prediction locations. They are not actual land-for-sale advertisements.
+
+The default Residential zoning used in the prediction grid does not indicate the actual zoning classification of every location.
+
+### Price Index
+
+The price index expresses predicted unit land values relative to their reference median.
+
+**Price Index = (Predicted Unit Price / Reference Median Unit Price) × 100**
+
+| Value Class | Price Index |
+| --- | --- |
+| Low | Below 80 |
+| Below Median | 80–95 |
+| Median Tier | 95–105 |
+| Above Median | 105–125 |
+| High | Above 125 |
+
+Two reference values are used:
+
+| Reference | Unit Price |
+| --- | --- |
+| Grid Prediction Median | 20,689.11 TL/m² |
+| Individual Point Reference | 21,810.81 TL/m² |
+
+The grid reference is 5.14% lower than the individual point reference, relative to the individual point reference.
+
+The two indices are relative to their respective reference values and are not interchangeable.
+
+These statistics describe model v1.0. Session retraining may produce updated values.
+
+### Fair Price Classification
+
+| Classification | Difference from Predicted Price |
+| --- | --- |
+| Underpriced | Below −15% |
+| Fair | Within ±15% |
+| Overpriced | Above +15% |
+
+The classification compares the asking price against the model estimate. It does not replace a professional property valuation.
 
 ## 5. System Architecture
 
-The frontend and backend are maintained as separate modules. Streamlit handles the user interface, while the backend performs valuation, spatial processing and model-related operations.
+The frontend and backend are maintained as separate modules.
+
+Streamlit handles the user interface, while the backend performs valuation, spatial processing and machine learning operations.
 
 ~~~text
-Streamlit user interface
-         |
-         v
-Frontend integration (frontend/service.py)
-         |
-         v
-Public backend interface (src/backend/__init__.py)
-         |
-         +-- Spatial feature extraction and local GIS layers
-         +-- Machine learning prediction and fair-price checks
-         +-- Scenario simulation and data validation
-         +-- Model retraining and updated prediction outputs
+Streamlit User Interface
+           |
+           v
+Frontend Integration
+(frontend/service.py)
+           |
+           v
+Public Backend Interface
+(src/backend/__init__.py)
+           |
+           +-- Spatial Feature Extraction
+           |       |
+           |       +-- Local Raster Layers
+           |       +-- Local Vector Layers
+           |
+           +-- Machine Learning Prediction
+           |
+           +-- Fair Price Evaluation
+           |
+           +-- Scenario Simulation
+           |
+           +-- Data Validation and Retraining
+           |
+           +-- Spatial Grid Predictions
 ~~~
 
-The frontend imports backend functions directly through the official public interface, without a separate HTTP API. Model inference and data processing run locally in Python. An online basemap is optional and can be disabled without preventing local processing.
+The frontend imports backend functions directly through the official public interface, without a separate HTTP API.
+
+Model inference and spatial feature extraction run locally within the Python application environment.
+
+The online OpenStreetMap basemap is optional. Disabling it does not prevent local GIS processing or valuation.
 
 ## 6. Repository Structure
 
 ~~~text
 parcel-valuation-system/
-├── .streamlit/              # Streamlit configuration
-├── assets/                  # Frontend styling
-├── data/                    # Processed data and local GIS layers
+│
+├── .streamlit/
+│   └── config.toml
+│
+├── assets/
+│   └── theme.css
+│
+├── data/
+│   ├── local_layers/
+│   └── processed/
+│       └── grid_features.csv
+│
+├── docs/
+│   └── gis/
+│       ├── CME434_GEE_Tuzla.js
+│       ├── LICENSES_AND_ATTRIBUTION.md
+│       ├── README.md
+│       └── analysis_and_docs/
+│
 ├── frontend/
-│   ├── views/               # Application pages
-│   ├── components.py        # Reusable UI components
-│   ├── logic.py             # Frontend data and presentation logic
-│   ├── maps.py              # Interactive maps
-│   ├── service.py           # Frontend-to-backend integration
-│   └── README.md            # Frontend-specific documentation
-├── models/                  # Trained models and prediction artifacts
-├── scripts/                 # Pipeline execution scripts
+│   ├── views/
+│   │   ├── about.py
+│   │   ├── explore.py
+│   │   ├── fair.py
+│   │   ├── index.py
+│   │   ├── management.py
+│   │   ├── overview.py
+│   │   ├── scenarios.py
+│   │   └── search.py
+│   ├── components.py
+│   ├── logic.py
+│   ├── maps.py
+│   ├── service.py
+│   └── README.md
+│
+├── models/
+│   ├── predictions/
+│   ├── shap/
+│   ├── versions/
+│   ├── best_model.pkl
+│   ├── model_comparison.csv
+│   ├── model_metadata.json
+│   └── model_versions.json
+│
+├── scripts/
+│   └── run_pipeline.py
+│
 ├── src/
-│   ├── backend/             # Public interface and backend services
-│   └── ml/                  # Machine learning pipeline
-├── tests/                   # Backend and ML tests
-├── app.py                   # Application entry point
-├── config.py                # Shared project identity and configuration
-├── requirements.txt         # Shared Python dependencies
-└── README.md                # Main project documentation
+│   ├── backend/
+│   ├── ml/
+│   └── README.md
+│
+├── tests/
+│   ├── test_backend_pipeline.py
+│   └── test_ml_pipeline.py
+│
+├── .gitignore
+├── .python-version
+├── .zenodo.json
+├── app.py
+├── config.py
+├── LICENSE
+├── requirements.txt
+└── README.md
 ~~~
+
+### Module Responsibilities
+
+| Module | Responsibility |
+| --- | --- |
+| `app.py` | Streamlit application entry point and navigation. |
+| `config.py` | Shared project identity and configuration. |
+| `frontend/` | User interface, interactive maps and backend integration. |
+| `src/backend/` | Spatial extraction, valuation, validation and retraining services. |
+| `src/ml/` | Model preprocessing, training, evaluation and explanation. |
+| `models/` | Trained models, model versions and prediction outputs. |
+| `data/local_layers/` | Local raster and vector GIS layers. |
+| `data/processed/` | Public processed spatial grid data. |
+| `docs/gis/` | GIS extraction code, metadata and source attribution. |
+| `scripts/` | Model pipeline execution scripts. |
+| `tests/` | Backend and machine learning tests. |
+| `.zenodo.json` | Academic publication metadata. |
+| `LICENSE` | MIT license for the original source code. |
 
 ## 7. Technologies
 
 | Area | Technologies |
 | --- | --- |
-| Programming | Python |
-| Web interface | Streamlit |
-| Interactive GIS maps | Folium, Streamlit-Folium |
-| Spatial processing | GeoPandas, Shapely, PyProj, Rasterio |
-| Data preparation | Pandas, NumPy, SciPy |
-| Machine learning | Scikit-learn, XGBoost, LightGBM |
-| Model explanation | SHAP, Matplotlib |
-| Collaboration | Git and GitHub |
+| Programming Language | Python |
+| Web Interface | Streamlit |
+| Interactive GIS Maps | Folium, Streamlit-Folium |
+| Spatial Processing | GeoPandas, Shapely, PyProj, Rasterio |
+| Data Preparation | Pandas, NumPy, SciPy |
+| Machine Learning | Scikit-learn, XGBoost, LightGBM |
+| Model Explanation | SHAP, Matplotlib |
+| Remote Sensing | Google Earth Engine, Sentinel-2 |
+| Spatial Data | OpenStreetMap |
+| Version Control | Git, GitHub |
+| Cloud Deployment | Streamlit Community Cloud |
+| Academic Archiving | Zenodo |
 
-All shared dependencies are defined in requirements.txt.
+All shared Python dependencies are defined in `requirements.txt`.
 
 ## 8. Installation and Execution
 
-### Prerequisites
+### Option 1: Online Application
+
+The easiest way to use LandScope is through the publicly hosted application:
+
+https://landscope-cme434.streamlit.app
+
+No installation is required.
+
+### Option 2: Local Execution
+
+#### Prerequisites
 
 - Git
-- Python 3.14.7 (training and tested runtime); choose Python 3.14 in Streamlit Community Cloud if offered
-- The repository's model artifacts and required local data
+- Python 3.14.7, used for model training and the tested development environment
+- The repository's trained model artifacts
+- The supplied local GIS layers and prediction grid
 
-### Windows (PowerShell)
+### Windows PowerShell
 
-Clone the repository and enter its root directory:
+Clone the repository:
 
 ~~~powershell
 git clone https://github.com/MohammedRafeqAwn/parcel-valuation-system.git
 cd parcel-valuation-system
 ~~~
 
-Create a virtual environment and install the shared dependencies:
+Create a virtual environment:
 
 ~~~powershell
 py -3.14 -m venv .venv
+~~~
+
+Install the required packages:
+
+~~~powershell
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
@@ -196,32 +495,163 @@ Start the application:
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ~~~
 
-Open the local address displayed in the terminal (normally http://localhost:8501).
+Open the local address displayed in the terminal, normally:
 
-To stop the local server, press Ctrl+C in the terminal. Installed dependencies remain in the virtual environment; they do not need to be installed again every time the application is opened.
+http://localhost:8501
+
+To stop the local server, press `Ctrl + C`.
+
+The installed Python dependencies remain in the virtual environment and do not need to be installed every time the application is opened.
 
 ### Working With Data and Models
 
-Public mode uses the supplied real grid and model artifacts without `data/raw/` or `data/processed/regression_dataset.csv`. Manual point valuation, search and scenarios work without private listing data. Retraining uses isolated temporary copies; the public mode trains only on the uploaded dataset, not the original private observations. It requires at least 12 valid records and sufficient spatial blocks. Upload only authorized, sanitized data. The public grid download excludes raw listing identifiers. All 17 required GIS layers are in `data/local_layers/`. Keep the pinned training dependencies; if a hosting platform cannot provide Python 3.14 and compatible wheels, use a Python 3.14.7 environment rather than changing the model dependencies blindly. See [frontend documentation](frontend/README.md) for additional interface details.
+The public application uses the supplied grid and trained model artifacts without requiring:
+
+- `data/raw/`
+- `data/processed/regression_dataset.csv`
+
+Manual point valuation, land search and scenarios work without the private regression dataset.
+
+Retraining uses an isolated temporary workspace. In public mode, the system trains on authorized uploaded observations rather than the original private training dataset.
+
+Retraining requires at least 12 valid observations and sufficient spatial blocks.
+
+Only authorized and sanitized datasets should be uploaded.
+
+The public grid download excludes raw listing identifiers.
+
+All 17 required runtime GIS layers are provided in `data/local_layers/`.
+
+Keep the model's compatible training dependencies. Changing package versions without checking model compatibility may prevent the saved model from loading correctly.
+
+See [Frontend Documentation](frontend/README.md) for additional application details.
 
 ## 9. Collaboration and Version Control
 
-The shared repository uses Git to preserve the development history of the project. GIS, machine learning, backend and frontend modules can be developed separately and integrated through documented interfaces.
+The shared repository uses Git to preserve the development history of the project.
 
-| Contributor | Project area |
+GIS, machine learning, backend and frontend modules are developed separately and integrated through documented interfaces.
+
+### Team Contributions
+
+| Contributor | Responsibility |
 | --- | --- |
-| Mohammed Rafeq Ali Awn | Machine learning and backend services |
-| Mohammed Zaki | GIS and spatial data preparation |
-| Qutaiba Almokaddam | Streamlit frontend, integration and deployment |
+| Mohammed Rafeq Ali Awn | Machine learning, model training, backend services, repository management and academic publication. |
+| Mohammed Zaki | Manual data collection, GIS data preparation, remote sensing, spatial features and spatial documentation. |
+| Qutaiba Almokaddam | Streamlit frontend, interface design, backend integration, deployment coordination and project documentation. |
 
-The [commit history](https://github.com/MohammedRafeqAwn/parcel-valuation-system/commits/main/) records the contributions to the shared repository.
+The development history is available through the [GitHub Commit History](https://github.com/MohammedRafeqAwn/parcel-valuation-system/commits/main/).
 
-## 10. Final Delivery
+### Additional Documentation
 
-The final project delivery will include the source code, processed public datasets or download instructions, GIS methodology and outputs, model evaluation and SHAP results, a comprehensive project report, a publicly hosted web application and a Zenodo archive.
+| Document | Description |
+| --- | --- |
+| [Frontend README](frontend/README.md) | Frontend structure, application pages and integration. |
+| [Backend README](src/README.md) | Backend services, model methodology and evaluation. |
+| [GIS README](docs/gis/README.md) | Spatial data preparation and GIS documentation. |
+| [Data Dictionary](docs/gis/analysis_and_docs/data_dictionary.md) | Spatial data fields, units and sources. |
+| [GIS Licensing and Attribution](docs/gis/LICENSES_AND_ATTRIBUTION.md) | Third-party data sources and licenses. |
 
-The hosted application URL and Zenodo DOI badge will be added to this README after deployment and DOI registration. All team members will be listed as authors of the final Zenodo record, together with the supervisor acknowledgment.
+## 10. Data Privacy and Limitations
+
+### Data Privacy
+
+- Original real estate listings were collected manually.
+- Automated scraping was not used for listing collection.
+- Raw listing files are excluded from the public repository and Zenodo archive.
+- Advertisement URLs and listing identifiers (İlan No) are excluded from public datasets.
+- Seller names and phone numbers must not be collected or published.
+- The private regression dataset is maintained separately from the public repository.
+- Listing references are retained in the private project materials and authorized report appendix.
+- Only permitted spatial layers, derived features, trained model artifacts and public grid outputs are included in the public software release.
+
+### Project Limitations
+
+- Asking prices are not verified transaction prices.
+- Model accuracy depends on training data coverage and feature quality.
+- The model is developed for the Tuzla study area.
+- Missing Emsal and Gabari values are handled by the model pipeline.
+- The dataset includes Farmland and Vineyard & Garden listings within the Satılık Arsa category.
+- Grid predictions use a standardized reference parcel and do not represent verified property listings.
+- Scenario results are model-based estimates rather than causal forecasts.
+- Spatial distances represent geometric accessibility measures rather than complete road-network travel times.
+- Prediction uncertainty must be considered when interpreting individual estimates.
+- The reported RMSE-based range is not a statistical confidence interval.
+
+## 11. Licensing and Data Attribution
+
+The original project source code is licensed under the MIT License.
+
+See:
+
+[MIT License](LICENSE)
+
+Third-party spatial datasets are not automatically covered by the software's MIT License. They remain subject to their original source licenses and attribution requirements.
+
+The GIS preparation uses data obtained from sources including:
+
+- OpenStreetMap contributors
+- Copernicus Sentinel-2
+- Google Earth Engine data catalogues
+- ESA WorldCover
+- VIIRS nighttime light products
+- SRTM elevation data
+- Global Human Settlement Layer (GHSL)
+
+Source-specific licensing and attribution details are available in:
+
+[GIS Licenses and Attribution](docs/gis/LICENSES_AND_ATTRIBUTION.md)
+
+## 12. Final Release and Academic Publication
+
+LandScope v1.0.0 was released on December 19, 2026.
+
+The application is publicly hosted on Streamlit Community Cloud. The final software release is archived on Zenodo through GitHub integration.
+
+| Publication Detail | Information |
+| --- | --- |
+| Software Name | LandScope |
+| Release Version | v1.0.0 |
+| Publication Date | December 19, 2026 |
+| Publisher | Zenodo |
+| Resource Type | Computer Software |
+| Access | Open |
+| Original Source Code License | MIT |
+
+### Official Release
+
+https://github.com/MohammedRafeqAwn/parcel-valuation-system/releases/tag/v1.0.0
+
+### Zenodo Record
+
+https://zenodo.org/records/25420913
+
+### Version DOI
+
+https://doi.org/10.5281/zenodo.25420913
+
+This DOI identifies the specific published software version 1.0.0.
+
+### Concept DOI
+
+https://doi.org/10.5281/zenodo.25420912
+
+The Concept DOI represents all published versions of the project and resolves to the latest version.
+
+### Citation
+
+If you use or reference this project, please cite the published software release:
+
+Awn, M. R. A., Zaki, M., & Almokaddam, Q. (2026). *A GIS and ML-Based Land Parcel Valuation System for Decision Support* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25420913
+
+### Acknowledgment
+
+This project was developed as part of the CME434 Geographic Information Systems course in the Department of Computer Engineering at Karabük University.
+
+**Supervisor:** Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
 ---
 
-**CME434 Geographic Information Systems — Karabük University**
+**LandScope — CME434 Geographic Information Systems**
+
+**Karabük University | Department of Computer Engineering | 2026**
