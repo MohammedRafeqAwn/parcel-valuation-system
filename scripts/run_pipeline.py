@@ -8,23 +8,34 @@ from src.ml.explainer import generate_shap_explanations
 from src.ml.grid_predictor import generate_grid_valuation_map
 from src.ml.preprocessing import load_and_prepare_dataset, sanitize_for_public_release
 from src.ml.trainer import run_training_pipeline
-from tests.test_ml_pipeline import create_synthetic_dataset
 
 
 def _resolve_raw_dataset(raw_dir: Path) -> Path:
-    """Locate Zaki's raw Excel or CSV dataset inside data/raw/."""
+    """Locate Zaki's real dataset inside data/raw/ without picking an ambiguous file."""
     candidates = [
-        raw_dir / "raw_listings.xlsx",
+        raw_dir / "regression_dataset.csv",
         raw_dir / "raw_listings.csv",
+        raw_dir / "raw_listings.xlsx",
+        raw_dir / "CME434_Dataset_filled_final.xlsx",
         raw_dir / "CME434_Dataset_Template_Final.xlsx",
     ]
     for path in candidates:
         if path.exists():
             return path
 
-    found = sorted(list(raw_dir.glob("*.xlsx")) + list(raw_dir.glob("*.csv")))
-    if found:
+    found = sorted(
+        p
+        for p in list(raw_dir.glob("*.xlsx")) + list(raw_dir.glob("*.csv"))
+        if not p.name.startswith("~$")
+    )
+    if len(found) == 1:
         return found[0]
+    if len(found) > 1:
+        names = ", ".join(p.name for p in found)
+        raise ValueError(
+            f"Multiple datasets found in '{raw_dir}' ({names}). "
+            "Keep only the intended training file or name it 'regression_dataset.csv'."
+        )
 
     raise FileNotFoundError(
         f"No dataset found in '{raw_dir}'. Place Zaki's file there or run with --demo."
@@ -33,6 +44,8 @@ def _resolve_raw_dataset(raw_dir: Path) -> Path:
 
 def _prepare_demo_inputs(processed_dir: Path) -> tuple[Path, Path]:
     """Generate synthetic regression and grid datasets for immediate UI testing."""
+    from tests.test_ml_pipeline import create_synthetic_dataset
+
     raw_demo_df = create_synthetic_dataset(n_rows=60, seed=42)
     clean_demo_df = sanitize_for_public_release(raw_demo_df)
 
@@ -49,11 +62,34 @@ def _prepare_real_inputs(
 ) -> tuple[Path, Path | None]:
     """Sanitize Zaki's raw dataset into data/processed/ and locate grid_features.csv."""
     raw_file = _resolve_raw_dataset(raw_dir)
+    print(f"Using real dataset source: {raw_file}")
+
     reg_csv = processed_dir / "regression_dataset.csv"
-    load_and_prepare_dataset(raw_file, output_clean_csv=reg_csv)
+    X_clean, _ = load_and_prepare_dataset(raw_file, output_clean_csv=reg_csv)
+    print(
+        f"Sanitized dataset saved to {reg_csv} ({len(X_clean)} rows, {X_clean.shape[1]} features)"
+    )
 
     grid_csv = processed_dir / "grid_features.csv"
     return reg_csv, (grid_csv if grid_csv.exists() else None)
+
+
+def _clean_previous_artifacts(models_dir: Path) -> None:
+    """Remove stale model, SHAP, prediction, and version artifacts before a production run."""
+    for fname in (
+        "best_model.pkl",
+        "model_comparison.csv",
+        "model_metadata.json",
+        "model_versions.json",
+    ):
+        file_path = models_dir / fname
+        if file_path.exists():
+            file_path.unlink()
+
+    for dirname in ("shap", "predictions", "versions"):
+        dir_path = models_dir / dirname
+        if dir_path.exists():
+            shutil.rmtree(dir_path, ignore_errors=True)
 
 
 def _register_initial_version(
@@ -98,6 +134,7 @@ def execute_pipeline(
     if demo:
         reg_csv, grid_csv = _prepare_demo_inputs(processed_dir)
     else:
+        _clean_previous_artifacts(models_dir)
         reg_csv, grid_csv = _prepare_real_inputs(raw_dir, processed_dir)
 
     comparison_df, metadata = run_training_pipeline(
@@ -105,27 +142,40 @@ def execute_pipeline(
         models_dir=models_dir,
         version="v1.0",
     )
-    print(f"Best model selected: {metadata['model_name']} (R2 = {metadata['r2']})")
+    print(
+        f"Best model selected: {metadata['model_name']} "
+        f"(R2 = {metadata['r2']}, RMSE = {metadata['rmse_tl_m2']} TL/m2, "
+        f"n = {metadata['n_samples']})"
+    )
 
+    shap_dir = models_dir / "shap"
     X_full, _ = load_and_prepare_dataset(reg_csv)
     generate_shap_explanations(
         model_path=models_dir / "best_model.pkl",
         X=X_full,
-        output_dir=models_dir / "shap",
+        output_dir=shap_dir,
     )
-    print("SHAP importance tables and plots saved to models/shap/")
+    print(f"SHAP importance tables and plots saved to {shap_dir}")
 
     if grid_csv is not None and grid_csv.exists():
+        grid_output_path = models_dir / "predictions" / "grid_predictions.gpkg"
         generate_grid_valuation_map(
             grid_csv_path=grid_csv,
             model_path=models_dir / "best_model.pkl",
             metadata_path=models_dir / "model_metadata.json",
-            output_gpkg_path=models_dir / "predictions" / "grid_predictions.gpkg",
+            output_gpkg_path=grid_output_path,
         )
-        print("Grid valuation map saved to models/predictions/grid_predictions.gpkg")
+        print(f"Grid valuation map saved to {grid_output_path}")
+    else:
+        print(
+            f"[WARNING] grid_features.csv not found in '{processed_dir}'. "
+            "Skipping grid valuation map generation."
+        )
 
     _register_initial_version(models_dir, metadata, clean_previous=(not demo))
-    print("Pipeline completed successfully! Artifacts ready in models/ (version v1.0).")
+    print(
+        f"Pipeline completed successfully! Artifacts ready in {models_dir}/ (version v1.0)."
+    )
     print(comparison_df.to_string(index=False))
 
 

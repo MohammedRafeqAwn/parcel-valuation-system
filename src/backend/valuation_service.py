@@ -8,11 +8,16 @@ import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
-from src.backend.spatial_extractor import WGS84_CRS, extract_features_for_point
+from src.backend.spatial_extractor import (
+    DEFAULT_LAYERS_DIR,
+    WGS84_CRS,
+    extract_features_for_point,
+)
 from src.ml.grid_predictor import classify_value_tier, compute_price_index
 from src.ml.preprocessing import (
     ALL_FEATURE_COLUMNS,
     CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
     validate_required_columns,
 )
 
@@ -50,18 +55,31 @@ def _predict_single_row(
     """Run valuation prediction and compute price index and RMSE interval for a single parcel."""
     validate_required_columns(features_df, require_target=False)
 
-    raw_pred = float(pipeline.predict(features_df[ALL_FEATURE_COLUMNS])[0])
-    pred_tl_m2 = round(max(raw_pred, 0.0), 2)
+    predict_df = features_df[ALL_FEATURE_COLUMNS].copy()
+    for col in NUMERIC_FEATURES:
+        predict_df[col] = pd.to_numeric(predict_df[col], errors="coerce")
+    for col in CATEGORICAL_FEATURES:
+        predict_df[col] = predict_df[col].astype("object")
 
-    area_m2 = float(features_df.iloc[0]["area_m2"])
+    area_raw = predict_df.iloc[0]["area_m2"]
+    if pd.isna(area_raw) or not np.isfinite(float(area_raw)) or float(area_raw) <= 0:
+        raise ValueError("area_m2 must be a finite number greater than zero.")
+    area_m2 = float(area_raw)
+
+    raw_pred = float(pipeline.predict(predict_df)[0])
+    pred_tl_m2 = round(max(raw_pred, 0.0), 2)
     total_estimated_tl = round(pred_tl_m2 * area_m2, 2)
 
-    raw_median = float(metadata.get("study_area_median_tl_m2", 0.0))
-    study_median = raw_median if raw_median > 0 else max(pred_tl_m2, 1.0)
+    raw_median = metadata.get("study_area_median_tl_m2")
+    study_median = (
+        float(raw_median)
+        if raw_median is not None and float(raw_median) > 0
+        else max(pred_tl_m2, 1.0)
+    )
     price_index = float(compute_price_index(np.array([pred_tl_m2]), study_median)[0])
     value_class = classify_value_tier(price_index)
 
-    rmse = float(metadata.get("rmse_tl_m2", 0.0))
+    rmse = float(metadata.get("rmse_tl_m2") or 0.0)
     lower_bound = round(max(0.0, pred_tl_m2 - rmse), 2)
     upper_bound = round(pred_tl_m2 + rmse, 2)
 
@@ -82,7 +100,7 @@ def evaluate_point(
     latitude: float,
     longitude: float,
     parcel_overrides: dict[str, Any] | None = None,
-    layers_dir: str | Path = "data/layers",
+    layers_dir: str | Path = DEFAULT_LAYERS_DIR,
     model_path: str | Path = "models/best_model.pkl",
     metadata_path: str | Path = "models/model_metadata.json",
 ) -> dict[str, Any]:
@@ -125,11 +143,11 @@ def check_fair_price(
     tolerance: float = 0.15,
 ) -> dict[str, Any]:
     """Evaluate whether an asking price per m2 is underpriced, fair, or overpriced."""
-    if asking_tl_m2 <= 0:
-        raise ValueError("asking_tl_m2 must be greater than zero.")
-    if predicted_tl_m2 <= 0:
-        raise ValueError("predicted_tl_m2 must be greater than zero.")
-    if not (0.0 < tolerance < 1.0):
+    if not np.isfinite(asking_tl_m2) or asking_tl_m2 <= 0:
+        raise ValueError("asking_tl_m2 must be a finite number greater than zero.")
+    if not np.isfinite(predicted_tl_m2) or predicted_tl_m2 <= 0:
+        raise ValueError("predicted_tl_m2 must be a finite number greater than zero.")
+    if not np.isfinite(tolerance) or not (0.0 < tolerance < 1.0):
         raise ValueError("tolerance must be between 0 and 1 (e.g., 0.15 for 15%).")
 
     diff_tl_m2 = round(asking_tl_m2 - predicted_tl_m2, 2)
@@ -171,18 +189,49 @@ def _validate_scenario_changes(scenario_changes: dict[str, Any]) -> dict[str, An
         )
 
     validated = dict(scenario_changes)
-    if "area_m2" in validated and float(validated["area_m2"]) <= 0:
-        raise ValueError("area_m2 must be greater than zero.")
-    if "floor_area_ratio" in validated and float(validated["floor_area_ratio"]) < 0:
-        raise ValueError("floor_area_ratio cannot be negative.")
-    if "max_height_m" in validated and float(validated["max_height_m"]) <= 0:
-        raise ValueError("max_height_m must be greater than zero.")
 
-    for key, val in validated.items():
-        if key.startswith("dist_") and float(val) < 0:
-            raise ValueError(f"{key} cannot be negative.")
+    if "area_m2" in validated:
+        if validated["area_m2"] is None or pd.isna(validated["area_m2"]):
+            raise ValueError("area_m2 must be a finite number greater than zero.")
+        area_val = float(validated["area_m2"])
+        if not np.isfinite(area_val) or area_val <= 0:
+            raise ValueError("area_m2 must be greater than zero.")
+        validated["area_m2"] = area_val
 
-    if "land_cover" in validated:
+    if "floor_area_ratio" in validated:
+        if validated["floor_area_ratio"] is None or pd.isna(
+            validated["floor_area_ratio"]
+        ):
+            validated["floor_area_ratio"] = np.nan
+        else:
+            far_val = float(validated["floor_area_ratio"])
+            if not np.isfinite(far_val) or far_val < 0:
+                raise ValueError("floor_area_ratio cannot be negative.")
+            validated["floor_area_ratio"] = far_val
+
+    if "max_height_m" in validated:
+        if validated["max_height_m"] is None or pd.isna(validated["max_height_m"]):
+            validated["max_height_m"] = np.nan
+        else:
+            height_val = float(validated["max_height_m"])
+            if not np.isfinite(height_val) or height_val <= 0:
+                raise ValueError("max_height_m must be greater than zero.")
+            validated["max_height_m"] = height_val
+
+    for key, val in list(validated.items()):
+        if key.startswith("dist_"):
+            if val is None or pd.isna(val):
+                raise ValueError(f"{key} must be a finite non-negative number.")
+            dist_val = float(val)
+            if not np.isfinite(dist_val) or dist_val < 0:
+                raise ValueError(f"{key} cannot be negative.")
+            validated[key] = dist_val
+
+    if (
+        "land_cover" in validated
+        and validated["land_cover"] is not None
+        and not pd.isna(validated["land_cover"])
+    ):
         validated["land_cover"] = int(float(validated["land_cover"]))
 
     return validated
@@ -205,16 +254,25 @@ def simulate_scenario(
 
     baseline_df = base_features_df.copy()
     scenario_df = base_features_df.copy()
-    applied_changes: dict[str, dict[str, Any]] = {}
 
+    for col in NUMERIC_FEATURES:
+        if col in baseline_df.columns:
+            baseline_df[col] = pd.to_numeric(baseline_df[col], errors="coerce").astype(
+                float
+            )
+            scenario_df[col] = pd.to_numeric(scenario_df[col], errors="coerce").astype(
+                float
+            )
+    for col in CATEGORICAL_FEATURES:
+        if col in baseline_df.columns:
+            baseline_df[col] = baseline_df[col].astype("object")
+            scenario_df[col] = scenario_df[col].astype("object")
+
+    applied_changes: dict[str, dict[str, Any]] = {}
     for key, new_val in validated_changes.items():
         old_val = baseline_df.iloc[0][key]
         scenario_df.loc[scenario_df.index[0], key] = new_val
         applied_changes[key] = {"before": old_val, "after": new_val}
-
-    for col in CATEGORICAL_FEATURES:
-        baseline_df[col] = baseline_df[col].astype("object")
-        scenario_df[col] = scenario_df[col].astype("object")
 
     baseline_val = _predict_single_row(pipeline, baseline_df, metadata)
     scenario_val = _predict_single_row(pipeline, scenario_df, metadata)

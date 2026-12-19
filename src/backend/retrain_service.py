@@ -15,6 +15,7 @@ from src.ml.grid_predictor import generate_grid_valuation_map
 from src.ml.preprocessing import (
     ALL_FEATURE_COLUMNS,
     CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
     TARGET_COLUMN,
     load_and_prepare_dataset,
     sanitize_for_public_release,
@@ -45,10 +46,31 @@ def _read_uploaded_table(
     suffix = Path(detected_name).suffix.lower()
 
     if suffix == ".csv":
-        return pd.read_csv(source)
+        try:
+            return pd.read_csv(source)
+        except pd.errors.EmptyDataError as exc:
+            raise ValueError(
+                "Uploaded CSV file is empty or contains no readable columns."
+            ) from exc
+
     if suffix in {".gpkg", ".geojson", ".json"}:
         gdf = gpd.read_file(source)
-        return pd.DataFrame(gdf.drop(columns=["geometry"], errors="ignore"))
+        if gdf.crs is not None and gdf.crs.to_epsg() != 4326:
+            gdf_wgs84 = gdf.to_crs(WGS84_CRS)
+        else:
+            gdf_wgs84 = gdf
+
+        df = pd.DataFrame(gdf_wgs84.drop(columns=["geometry"], errors="ignore"))
+        if (
+            "geometry" in gdf_wgs84.columns
+            and not gdf_wgs84.geometry.isna().all()
+            and gdf_wgs84.geometry.geom_type.dropna().isin(["Point"]).all()
+        ):
+            if "longitude" not in df.columns:
+                df["longitude"] = gdf_wgs84.geometry.x.to_numpy()
+            if "latitude" not in df.columns:
+                df["latitude"] = gdf_wgs84.geometry.y.to_numpy()
+        return df
 
     raise ValueError(
         f"Unsupported file format '{suffix}'. Expected .csv, .gpkg, or .geojson."
@@ -56,19 +78,34 @@ def _read_uploaded_table(
 
 
 def _ensure_projected_coordinates(df: pd.DataFrame) -> pd.DataFrame:
-    """Populate missing metric UTM (x, y) coordinates from (latitude, longitude)."""
+    """Populate missing metric UTM (x, y) coordinates from valid WGS84 (latitude, longitude)."""
     work_df = df.copy()
     has_latlon = "latitude" in work_df.columns and "longitude" in work_df.columns
     if not has_latlon:
         return work_df
 
-    lat_vals = pd.to_numeric(work_df["latitude"], errors="coerce")
-    lon_vals = pd.to_numeric(work_df["longitude"], errors="coerce")
-    transformer = Transformer.from_crs(WGS84_CRS, METRIC_CRS, always_xy=True)
-    x_proj, y_proj = transformer.transform(lon_vals.to_numpy(), lat_vals.to_numpy())
+    lat_arr = pd.to_numeric(work_df["latitude"], errors="coerce").to_numpy(dtype=float)
+    lon_arr = pd.to_numeric(work_df["longitude"], errors="coerce").to_numpy(dtype=float)
 
-    x_series = pd.Series(np.round(x_proj, 2), index=work_df.index)
-    y_series = pd.Series(np.round(y_proj, 2), index=work_df.index)
+    valid_mask = (
+        np.isfinite(lat_arr)
+        & (lat_arr >= -90.0)
+        & (lat_arr <= 90.0)
+        & np.isfinite(lon_arr)
+        & (lon_arr >= -180.0)
+        & (lon_arr <= 180.0)
+    )
+
+    x_proj = np.full(len(work_df), np.nan, dtype=float)
+    y_proj = np.full(len(work_df), np.nan, dtype=float)
+    if valid_mask.any():
+        transformer = Transformer.from_crs(WGS84_CRS, METRIC_CRS, always_xy=True)
+        tx, ty = transformer.transform(lon_arr[valid_mask], lat_arr[valid_mask])
+        x_proj[valid_mask] = np.round(tx, 2)
+        y_proj[valid_mask] = np.round(ty, 2)
+
+    x_series = pd.Series(x_proj, index=work_df.index)
+    y_series = pd.Series(y_proj, index=work_df.index)
 
     if "x" not in work_df.columns:
         work_df["x"] = x_series
@@ -87,7 +124,7 @@ def validate_uploaded_parcels(
     source: str | Path | BinaryIO,
     filename: str | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Sanitize private columns, validate schema, and filter invalid target rows."""
+    """Sanitize private columns, validate schema and coordinates, and filter invalid rows."""
     raw_df = _read_uploaded_table(source, filename=filename)
     total_rows = len(raw_df)
     if total_rows == 0:
@@ -97,16 +134,44 @@ def validate_uploaded_parcels(
     clean_df = _ensure_projected_coordinates(clean_df)
     validate_required_columns(clean_df, require_target=True)
 
-    target_numeric = pd.to_numeric(clean_df[TARGET_COLUMN], errors="coerce")
-    valid_mask = target_numeric.notna() & (target_numeric > 0)
-    clean_df = clean_df.loc[valid_mask].copy()
-    clean_df[TARGET_COLUMN] = target_numeric.loc[valid_mask].astype(float)
+    lat_arr = pd.to_numeric(clean_df["latitude"], errors="coerce").to_numpy(dtype=float)
+    lon_arr = pd.to_numeric(clean_df["longitude"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    x_arr = pd.to_numeric(clean_df["x"], errors="coerce").to_numpy(dtype=float)
+    y_arr = pd.to_numeric(clean_df["y"], errors="coerce").to_numpy(dtype=float)
+    target_arr = pd.to_numeric(clean_df[TARGET_COLUMN], errors="coerce").to_numpy(
+        dtype=float
+    )
 
-    if clean_df.empty:
+    valid_coord_mask = (
+        np.isfinite(lat_arr)
+        & (lat_arr >= -90.0)
+        & (lat_arr <= 90.0)
+        & np.isfinite(lon_arr)
+        & (lon_arr >= -180.0)
+        & (lon_arr <= 180.0)
+        & np.isfinite(x_arr)
+        & np.isfinite(y_arr)
+    )
+    valid_target_mask = np.isfinite(target_arr) & (target_arr > 0.0)
+    valid_mask = valid_coord_mask & valid_target_mask
+
+    invalid_coord_count = int((~valid_coord_mask).sum())
+    invalid_target_count = int((~valid_target_mask).sum())
+
+    if not valid_mask.any():
         raise ValueError(
-            "No valid rows remain after filtering non-positive or missing unit_tl_m2."
+            "No valid rows remain after validation "
+            f"(invalid coordinates: {invalid_coord_count}, "
+            f"missing or non-positive {TARGET_COLUMN}: {invalid_target_count})."
         )
 
+    clean_df = clean_df.loc[valid_mask].copy()
+    clean_df[TARGET_COLUMN] = target_arr[valid_mask]
+
+    for col in NUMERIC_FEATURES:
+        clean_df[col] = pd.to_numeric(clean_df[col], errors="coerce")
     for col in CATEGORICAL_FEATURES:
         clean_df[col] = clean_df[col].astype("object")
 
@@ -117,6 +182,8 @@ def validate_uploaded_parcels(
         "total_uploaded_rows": total_rows,
         "valid_rows": len(clean_df),
         "rejected_rows": total_rows - len(clean_df),
+        "rejected_invalid_coordinates": invalid_coord_count,
+        "rejected_invalid_target": invalid_target_count,
         "status": "valid",
     }
     return clean_df, report
@@ -204,55 +271,81 @@ def retrain_with_new_data(
     else:
         combined_df = new_df
 
+    for col in NUMERIC_FEATURES:
+        combined_df[col] = pd.to_numeric(combined_df[col], errors="coerce")
+    for col in CATEGORICAL_FEATURES:
+        combined_df[col] = combined_df[col].astype("object")
+    combined_df[TARGET_COLUMN] = pd.to_numeric(
+        combined_df[TARGET_COLUMN], errors="coerce"
+    )
+
     if len(combined_df) < MIN_TRAINING_SAMPLES:
         raise ValueError(
             f"At least {MIN_TRAINING_SAMPLES} valid parcels are required for spatial retraining; "
             f"got {len(combined_df)}."
         )
 
+    had_existing_file = target_csv.exists()
+    previous_csv_text = (
+        target_csv.read_text(encoding="utf-8") if had_existing_file else None
+    )
     combined_df.to_csv(target_csv, index=False)
 
-    out_models_dir = Path(models_dir)
-    current_version: str | None = None
-    meta_file = out_models_dir / "model_metadata.json"
-    if meta_file.exists():
-        with open(meta_file, "r", encoding="utf-8") as f:
-            existing_meta = json.load(f)
-        current_version = existing_meta.get("version")
-        if current_version and not (out_models_dir / "model_versions.json").exists():
-            _archive_model_version(out_models_dir, current_version, existing_meta)
+    try:
+        out_models_dir = Path(models_dir)
+        existing_meta: dict[str, Any] = {}
+        current_version: str | None = None
+        meta_file = out_models_dir / "model_metadata.json"
+        if meta_file.exists():
+            with open(meta_file, "r", encoding="utf-8") as f:
+                existing_meta = json.load(f)
+            current_version = existing_meta.get("version")
+            if (
+                current_version
+                and not (out_models_dir / "model_versions.json").exists()
+            ):
+                _archive_model_version(out_models_dir, current_version, existing_meta)
 
-    next_version = _compute_next_version(current_version)
-    comparison_df, metadata = run_training_pipeline(
-        dataset_path=target_csv,
-        models_dir=out_models_dir,
-        version=next_version,
-    )
-
-    X_full, _ = load_and_prepare_dataset(target_csv)
-    _, shap_paths = generate_shap_explanations(
-        model_path=out_models_dir / "best_model.pkl",
-        X=X_full,
-        output_dir=out_models_dir / "shap",
-    )
-
-    grid_updated = False
-    if grid_csv_path is not None and Path(grid_csv_path).exists():
-        generate_grid_valuation_map(
-            grid_csv_path=grid_csv_path,
-            model_path=out_models_dir / "best_model.pkl",
-            metadata_path=out_models_dir / "model_metadata.json",
-            output_gpkg_path=out_models_dir / "predictions" / "grid_predictions.gpkg",
+        next_version = _compute_next_version(current_version)
+        comparison_df, metadata = run_training_pipeline(
+            dataset_path=target_csv,
+            models_dir=out_models_dir,
+            version=next_version,
         )
-        grid_updated = True
 
-    archive_dir = _archive_model_version(out_models_dir, next_version, metadata)
+        X_full, _ = load_and_prepare_dataset(target_csv)
+        _, shap_paths = generate_shap_explanations(
+            model_path=out_models_dir / "best_model.pkl",
+            X=X_full,
+            output_dir=out_models_dir / "shap",
+        )
+
+        grid_updated = False
+        if grid_csv_path is not None and Path(grid_csv_path).exists():
+            generate_grid_valuation_map(
+                grid_csv_path=grid_csv_path,
+                model_path=out_models_dir / "best_model.pkl",
+                metadata_path=out_models_dir / "model_metadata.json",
+                output_gpkg_path=out_models_dir
+                / "predictions"
+                / "grid_predictions.gpkg",
+            )
+            grid_updated = True
+
+        archive_dir = _archive_model_version(out_models_dir, next_version, metadata)
+    except Exception:
+        if had_existing_file and previous_csv_text is not None:
+            target_csv.write_text(previous_csv_text, encoding="utf-8")
+        elif not had_existing_file and target_csv.exists():
+            target_csv.unlink()
+        raise
 
     return {
         "version": next_version,
         "archive_dir": str(archive_dir),
         "validation": validation_report,
         "total_training_rows": len(combined_df),
+        "previous_metadata": existing_meta or None,
         "metadata": metadata,
         "comparison_table": comparison_df.to_dict(orient="records"),
         "shap_artifacts": shap_paths,

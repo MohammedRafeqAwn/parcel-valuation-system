@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 from typing import Any
 
@@ -8,16 +7,23 @@ import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 
-from src.ml.preprocessing import ALL_FEATURE_COLUMNS, validate_required_columns
+from src.ml.preprocessing import (
+    ALL_FEATURE_COLUMNS,
+    CATEGORICAL_FEATURES,
+    NUMERIC_FEATURES,
+    validate_required_columns,
+)
 
+# Reference-parcel assumptions applied only when grid_features.csv lacks parcel columns.
+# Uses dataset mode (Shared: 162/302); Emsal and Gabari remain NaN and are imputed inside the pipeline.
 DEFAULT_PARCEL_ASSUMPTIONS: dict[str, Any] = {
     "area_m2": 500.0,
-    "floor_area_ratio": 1.0,
-    "max_height_m": 12.5,
+    "floor_area_ratio": np.nan,
+    "max_height_m": np.nan,
     "neighbourhood": "Unknown",
-    "zoning_status": "Konut",
-    "title_deed_status": "Müstakil Tapu",
-    "seller_type": "Sahibinden",
+    "zoning_status": "Residential",
+    "title_deed_status": "Shared",
+    "seller_type": "Real estate agency",
 }
 
 
@@ -60,6 +66,11 @@ def predict_on_grid(
     validate_required_columns(work_df, require_target=False)
 
     X_grid = work_df[ALL_FEATURE_COLUMNS].copy()
+    for col in NUMERIC_FEATURES:
+        X_grid[col] = pd.to_numeric(X_grid[col], errors="coerce")
+    for col in CATEGORICAL_FEATURES:
+        X_grid[col] = X_grid[col].astype("object")
+
     preds = np.maximum(pipeline.predict(X_grid), 0.0)
     work_df["predicted_tl_m2"] = np.round(preds, 2)
 
@@ -80,17 +91,16 @@ def generate_grid_valuation_map(
     if not grid_path.exists():
         raise FileNotFoundError(f"Grid feature file not found at: {grid_path}")
 
-    pipeline: Pipeline = joblib.load(model_path)
+    model_file = Path(model_path)
+    if not model_file.exists():
+        raise FileNotFoundError(f"Trained model not found at: {model_file}")
 
-    study_median: float | None = None
-    meta_file = Path(metadata_path)
-    if meta_file.exists():
-        with open(meta_file, "r", encoding="utf-8") as f:
-            meta = json.load(f)
-            study_median = float(meta.get("study_area_median_tl_m2", 0)) or None
+    pipeline: Pipeline = joblib.load(model_file)
 
+    # Normalize against the predicted grid median so study-area median equals 100.0 on the map.
+    _ = Path(metadata_path)
     grid_df = pd.read_csv(grid_path)
-    result_df = predict_on_grid(grid_df, pipeline, study_area_median=study_median)
+    result_df = predict_on_grid(grid_df, pipeline, study_area_median=None)
 
     if "longitude" not in result_df.columns or "latitude" not in result_df.columns:
         raise ValueError(
