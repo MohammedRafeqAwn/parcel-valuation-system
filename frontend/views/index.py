@@ -1,29 +1,26 @@
 import streamlit as st
-from frontend.maps import map_view
+
 from frontend.components import download
+from frontend.logic import VALUE_CLASSES
+from frontend.maps import map_view
 
 
 def render(service, df, grid, mode):
     st.header('Land price index')
-    st.caption('Study-area median = 100. Index calculated before filtering.')
-    zones = st.multiselect('Grid zoning', sorted(grid.imar_durumu.unique()), default=sorted(grid.imar_durumu.unique()))
-    group = st.selectbox('Index class', ['All', 'Below 80', '80–95', '95–105', '105–125', 'Above 125'])
-    g = grid[grid.imar_durumu.isin(zones)]
-    index = g.price_index
-    g = g.copy()
-    g['value_class'] = 'Median Tier (95–105)'
-    g.loc[index < 80, 'value_class'] = 'Low (<80)'
-    g.loc[(index >= 80) & (index < 95), 'value_class'] = 'Below Median (80–95)'
-    g.loc[(index > 105) & (index <= 125), 'value_class'] = 'Above Median (105–125)'
-    g.loc[index > 125, 'value_class'] = 'High (>125)'
-    filters = {
-        'Below 80': index < 80,
-        '80–95': (index >= 80) & (index < 95),
-        '95–105': index.between(95, 105),
-        '105–125': (index > 105) & (index <= 125),
-        'Above 125': index > 125,
-    }
-    if group in filters:
-        g = g[filters[group]]
-    map_view(g, 'index', 'price_index')
+    median = grid.predicted_tl_m2.median()
+    reference = service.metadata()['study_area_median_tl_m2']
+    a, b, c = st.columns(3)
+    a.metric('Grid cells', f'{len(grid):,}')
+    b.metric('Median index', f'{grid.price_index.median():.2f}')
+    c.metric('Median TL/m²', f'{median:,.2f}')
+    st.write(f'Range: {grid.predicted_tl_m2.min():,.2f}–{grid.predicted_tl_m2.max():,.2f} TL/m²')
+    st.caption('Reference parcel: 500 m² · Residential · Shared · Real estate agency · Emsal and Gabari missing.')
+    difference = (reference - median) / reference
+    direction = 'below' if difference >= 0 else 'above'
+    st.caption(f'Grid reference {median:,.2f} TL/m²; individual point reference {reference:,.2f} TL/m². '
+               f'Grid median is {abs(difference):.2%} {direction} the point reference (relative to the point reference). '
+               'Index values are relative to their own reference, not interchangeable.')
+    groups = st.multiselect('Value classes', list(VALUE_CLASSES), default=list(VALUE_CLASSES))
+    g = grid[grid.value_class.isin(groups)]
+    map_view(g, 'index')
     download(g, 'index_dl')

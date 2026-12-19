@@ -1,7 +1,7 @@
 import streamlit as st
 
 from config import COURSE, ROOT, SUPERVISOR, TEAM, TITLE
-from frontend.logic import price_index, public_rows
+from frontend.logic import price_index
 from frontend.service import FrontendService
 from frontend.views import about, explore, fair, index, management, overview, scenarios, search
 from src.backend import ADVISORY_DISCLAIMER
@@ -33,10 +33,9 @@ def main():
     st.caption(' · '.join(TEAM))
     st.caption(f'Supervisor: {SUPERVISOR}')
     st.warning(ADVISORY_DISCLAIMER)
-    st.info('Testing workspace — the supplied model and grid use synthetic data. Not actual market valuations.')
     try:
         service = FrontendService(st.session_state.get('training_workspace'))
-        df = public_rows(service.listings())
+        df = service.listings()
         grid = price_index(service.grid())
         PAGES[page](service, df, grid, 'Team backend')
     except Exception as exc:

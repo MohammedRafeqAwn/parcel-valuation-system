@@ -28,7 +28,7 @@ The system is designed for land buyers, appraisers, municipalities and urban pla
 
 > **Advisory notice:** Model predictions are provided for decision-support purposes only. They do not constitute an official real estate appraisal by a licensed valuation expert.
 >
-> **Current development status:** The supplied demonstration dataset, prediction grid and initial model use synthetic data. They are intended for software integration and testing, not actual market valuations. Final results require the real study-area dataset, verified GIS layers and trained models.
+> **Current model:** v1.0 is trained on the Tuzla study-area data; the predictions are estimates based on asking prices, not verified transaction prices.
 
 ## 2. Application Features
 
@@ -40,14 +40,14 @@ The system is designed for land buyers, appraisers, municipalities and urban pla
 | Search | Filters parcels by budget, area and zoning status. |
 | Scenarios | Examines potential changes in predicted value when planning inputs such as floor area ratio or proximity to a park or transport station change. |
 | Price Index | Displays relative land values using the study-area median as the index reference (100). |
-| Data Management | Supports data upload, validation and test retraining, with model version and performance information. |
+| Data Management | Supports data upload, validation and session retraining, with model version and performance information. |
 | About | Presents project details and local GIS layer availability. |
 
-The application provides downloadable valuation results. The project title, team members, supervisor and advisory notice are shared across the interface.
+The application provides downloadable public grid valuation results. The project title, team members, supervisor and advisory notice are shared across the interface.
 
 ## 3. GIS and Data Preparation
 
-The final dataset is designed to represent a selected study area in Türkiye. The course methodology requires the following workflow:
+The study area is Tuzla, İstanbul, Türkiye. The GIS preparation follows the course methodology:
 
 1. Select a province or district with sufficient land listings.
 2. Collect at least 300 publicly visible land-for-sale listings manually during a documented period.
@@ -74,7 +74,7 @@ Google Earth Engine may be used during GIS data preparation. Runtime feature ext
 | regression_dataset.csv | Feature table and target for model training. |
 | data_dictionary.md | Column descriptions, measurement units and data sources. |
 
-These are the course's expected deliverables; availability of the final GIS dataset and layers will be confirmed as integration progresses.
+The private regression table and raw listing records are intentionally excluded from GitHub. The public runtime uses `data/processed/grid_features.csv`, `data/local_layers/` and `models/predictions/grid_predictions.gpkg`. The remaining private GIS deliverables are held by the project team; request authorized access from the data owner.
 
 ### Data Privacy
 
@@ -98,7 +98,9 @@ The evaluation methodology includes hyperparameter tuning and spatial block cros
 
 The selected model generates predictions for parcel locations and a regular spatial grid. The grid predictions support land value mapping and price index visualization.
 
-The repository currently contains initial synthetic model artifacts, comparison results, a prediction grid and SHAP outputs. Evaluation metrics from this demonstration must not be interpreted as evidence of real-market accuracy.
+The current model is Random Forest (v1.0, trained 19 December 2026 at 07:26:56 UTC). The 311 collected records yielded 302 training observations at 268 distinct locations. Spatial validation R² = 0.5519; RMSE = 16,040.36 TL/m². The feature schema contains 27 predictors, with 154 missing Emsal and 218 missing Gabari values in the training data; missing values are handled by the model pipeline. See [backend documentation](src/README.md) for the training details.
+
+The public 30 m prediction grid covers 139,153 cells, with predicted prices from 6,047.23 to 82,258.11 TL/m² and median 20,689.11 TL/m² (median price index 100.00). Its parcel assumptions are 500 m², Residential, Shared, Real estate agency, with Emsal and Gabari missing. The individual point index uses the training median of 21,810.81 TL/m²; the grid reference is 5.14% lower relative to that median. The indices are not interchangeable. These values describe v1.0; session retraining recalculates them.
 
 ## 5. System Architecture
 
@@ -167,7 +169,7 @@ All shared dependencies are defined in requirements.txt.
 ### Prerequisites
 
 - Git
-- A Python version compatible with the dependencies in requirements.txt
+- Python 3.14.7 (training and tested runtime); choose Python 3.14 in Streamlit Community Cloud if offered
 - The repository's model artifacts and required local data
 
 ### Windows (PowerShell)
@@ -182,7 +184,7 @@ cd parcel-valuation-system
 Create a virtual environment and install the shared dependencies:
 
 ~~~powershell
-python -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
@@ -200,7 +202,7 @@ To stop the local server, press Ctrl+C in the terminal. Installed dependencies r
 
 ### Working With Data and Models
 
-The demonstration uses the supplied processed data and model artifacts. Test retraining through the frontend operates on temporary copies rather than replacing tracked datasets or model files. Full study-area operation requires valid local GIS layers and compatible model artifacts. See [frontend documentation](frontend/README.md) for additional interface details.
+Public mode uses the supplied real grid and model artifacts without `data/raw/` or `data/processed/regression_dataset.csv`. Manual point valuation, search and scenarios work without private listing data. Retraining uses isolated temporary copies; the public mode trains only on the uploaded dataset, not the original private observations. It requires at least 12 valid records and sufficient spatial blocks. Upload only authorized, sanitized data. The public grid download excludes raw listing identifiers. All 17 required GIS layers are in `data/local_layers/`. Keep the pinned training dependencies; if a hosting platform cannot provide Python 3.14 and compatible wheels, use a Python 3.14.7 environment rather than changing the model dependencies blindly. See [frontend documentation](frontend/README.md) for additional interface details.
 
 ## 9. Collaboration and Version Control
 
