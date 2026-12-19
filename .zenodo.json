@@ -1,0 +1,41 @@
+{
+  "title": "A GIS and ML-Based Land Parcel Valuation System for Decision Support",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "description": "LandScope is a GIS and machine learning-based land parcel valuation system for decision support, developed for CME434 – Geographic Information Systems at Karabük University. Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab. Team members: Mohammed Rafeq Ali Awn (2310213504), Mohammed Zaki (2310213507), and Qutaiba Almokaddam (2210213597). Live application: https://landscope-cme434.streamlit.app. Privacy note: raw real-estate listing files, the private regression_dataset.csv file, listing IDs (İlan No), and listing URLs are excluded from this public release. Third-party spatial datasets remain subject to their original source licenses. Results are advisory estimates only and do not constitute an official real estate appraisal.",
+  "creators": [
+    {
+      "name": "Awn, Mohammed Rafeq Ali",
+      "affiliation": "Karabük University"
+    },
+    {
+      "name": "Zaki, Mohammed",
+      "affiliation": "Karabük University"
+    },
+    {
+      "name": "Almokaddam, Qutaiba",
+      "affiliation": "Karabük University"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Abujayyab, Sohaib K. M.",
+      "affiliation": "Karabük University",
+      "type": "Supervisor"
+    }
+  ],
+  "keywords": [
+    "GIS",
+    "Machine Learning",
+    "Land Parcel Valuation",
+    "Random Forest",
+    "SHAP",
+    "Spatial Analysis",
+    "Streamlit",
+    "CME434",
+    "Karabük University"
+  ],
+  "license": "mit",
+  "access_right": "open",
+  "notes": "Course: CME434 – Geographic Information Systems, Karabük University. Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab. Live Application: https://landscope-cme434.streamlit.app"
+}
